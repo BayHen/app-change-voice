@@ -1818,27 +1818,27 @@ fn get_recording_status(
     with_audio_runtime(state, |runtime| Ok(runtime.recording_status()))
 }
 #[tauri::command]
-fn start_recording(
-    state: State<'_, AudioRuntimeState>,
+async fn start_recording(
+    app: AppHandle,
 ) -> Result<RecordingStatus, AudioDeviceError> {
-    with_audio_runtime(state, |runtime| runtime.start_recording())
+    recording_command(app, |runtime| runtime.start_recording()).await
 }
 #[tauri::command]
-fn stop_recording(
-    state: State<'_, AudioRuntimeState>,
+async fn stop_recording(
+    app: AppHandle,
 ) -> Result<RecordingStatus, AudioDeviceError> {
-    with_audio_runtime(state, |runtime| runtime.stop_recording())
+    recording_command(app, |runtime| runtime.stop_recording()).await
 }
 #[tauri::command]
-fn play_recording(
+async fn play_recording(
     source: RecordingSource,
-    state: State<'_, AudioRuntimeState>,
+    app: AppHandle,
 ) -> Result<RecordingStatus, AudioDeviceError> {
-    with_audio_runtime(state, |runtime| runtime.play_recording(source))
+    recording_command(app, move |runtime| runtime.play_recording(source)).await
 }
 #[tauri::command]
-fn stop_playback(state: State<'_, AudioRuntimeState>) -> Result<RecordingStatus, AudioDeviceError> {
-    with_audio_runtime(state, |runtime| runtime.stop_playback())
+async fn stop_playback(app: AppHandle) -> Result<RecordingStatus, AudioDeviceError> {
+    recording_command(app, |runtime| runtime.stop_playback()).await
 }
 #[tauri::command]
 fn set_hear_myself(
@@ -1848,18 +1848,31 @@ fn set_hear_myself(
     with_audio_runtime(state, |runtime| runtime.set_hear_myself(enabled))
 }
 #[tauri::command]
-fn export_recording(
+async fn export_recording(
     source: RecordingSource,
     path: PathBuf,
-    state: State<'_, AudioRuntimeState>,
+    app: AppHandle,
 ) -> Result<RecordingStatus, AudioDeviceError> {
-    with_audio_runtime(state, |runtime| runtime.export_recording(source, path))
+    recording_command(app, move |runtime| runtime.export_recording(source, path)).await
 }
 #[tauri::command]
-fn delete_recording(
-    state: State<'_, AudioRuntimeState>,
+async fn delete_recording(
+    app: AppHandle,
 ) -> Result<RecordingStatus, AudioDeviceError> {
-    with_audio_runtime(state, |runtime| runtime.delete_recording())
+    recording_command(app, |runtime| runtime.delete_recording()).await
+}
+
+async fn recording_command(
+    app: AppHandle,
+    operation: impl FnOnce(&mut AudioStreamManager) -> Result<RecordingStatus, AudioDeviceError>
+        + Send
+        + 'static,
+) -> Result<RecordingStatus, AudioDeviceError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        with_audio_runtime(app.state::<AudioRuntimeState>(), operation)
+    })
+    .await
+    .map_err(|error| AudioDeviceError::backend(error.to_string()))?
 }
 
 #[tauri::command]
