@@ -19,10 +19,22 @@ Hai profile hiện ở **Missing Model**. Chưa có hai bộ WAV độc lập v�
   "sourceUrl": "https://example.org/private-dataset",
   "licenseUrl": "https://example.org/private-voice-permission",
   "attribution": "Voice credit approved by the speaker",
-  "consent": {"training": true, "voiceConversion": true},
+  "consent": { "training": true, "voiceConversion": true },
   "clips": [
-    {"file": "audio/train-01.wav", "sha256": "<64 lowercase hex>", "split": "train", "language": "vi", "transcript": "Nội dung người nói đã đọc."},
-    {"file": "audio/held-out-01.wav", "sha256": "<64 lowercase hex>", "split": "holdout", "language": "vi", "transcript": "Câu khác dùng khi đánh giá."}
+    {
+      "file": "audio/train-01.wav",
+      "sha256": "<64 lowercase hex>",
+      "split": "train",
+      "language": "vi",
+      "transcript": "Nội dung người nói đã đọc."
+    },
+    {
+      "file": "audio/held-out-01.wav",
+      "sha256": "<64 lowercase hex>",
+      "split": "holdout",
+      "language": "vi",
+      "transcript": "Câu khác dùng khi đánh giá."
+    }
   ]
 }
 ```

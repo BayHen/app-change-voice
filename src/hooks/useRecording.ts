@@ -16,9 +16,7 @@ const empty: RecordingStatus = {
   error: null,
 };
 const message = (error: unknown) =>
-  error && typeof error === "object" && "message" in error
-    ? String(error.message)
-    : String(error);
+  error && typeof error === "object" && "message" in error ? String(error.message) : String(error);
 export function useRecording() {
   const mounted = useRef(true);
   const pending = useRef(false);

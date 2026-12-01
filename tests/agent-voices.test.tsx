@@ -123,7 +123,9 @@ it("shows the engine's live failure and leaves a validated voice available to re
   });
   render(<AgentVoiceCollection onBack={vi.fn()} />);
   expect(await screen.findByRole("alert")).toHaveTextContent("AI operation timed out");
-  await waitFor(() => expect(screen.getByRole("button", { name: "Load neural voice" })).toBeEnabled());
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Load neural voice" })).toBeEnabled(),
+  );
 });
 it("shows only the two original profiles and keeps both inactive without weights", async () => {
   render(<AgentVoiceCollection onBack={vi.fn()} />);
@@ -182,13 +184,20 @@ it("loads validated voices through neural IPC and connects optional post effects
 it("shows the pending voice beside its activation controls", async () => {
   m.voices.mockResolvedValue([{ ...voices[0], state: "ready", binding }]);
   let finish!: () => void;
-  m.start.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));
+  m.start.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
   render(<AgentVoiceCollection onBack={vi.fn()} />);
   await userEvent.click(await screen.findByRole("button", { name: "Activate Voice" }));
   expect(screen.getByRole("progressbar", { name: "Neural voice loading" })).toBeVisible();
   expect(screen.queryByRole("progressbar", { name: "Agent voice operation progress" })).toBeNull();
   finish();
-  await waitFor(() => expect(screen.queryByRole("progressbar", { name: "Neural voice loading" })).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole("progressbar", { name: "Neural voice loading" })).toBeNull(),
+  );
 });
 it("requires recording consent before local calibration or A/B processing", async () => {
   const u = userEvent.setup();

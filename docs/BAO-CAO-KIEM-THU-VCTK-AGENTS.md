@@ -8,8 +8,8 @@ Hai model pretrained đã được dùng trong phạm vi thử nghiệm cục b�
 
 Kho Nekochu khai báo Apache-2.0 và ghi VCTK là dữ liệu nguồn. University of Edinburgh công bố VCTK 0.92, corpus cho English Multi-speaker Voice Cloning Toolkit, theo CC BY 4.0. Thử nghiệm giữ mã loa ẩn danh và lưu trọng số, index và WAV kết quả tại máy cục bộ. Giấy phép riêng của từng người nói chưa được đối chiếu. Model card cũng không công bố checksum riêng của tập ghi âm huấn luyện hay trọng số HuBERT huấn luyện. Manifest ghi rõ revision và nguồn phát hành, checksum encoder của runtime suy luận và SHA của index nguồn, thay vì điền thông tin huấn luyện chưa biết. [Kho model](https://huggingface.co/Nekochu/RVC-VCTK_Voice-sample/tree/005c2f948ee9dafd7e3aa7f261b4c3a24beebeef) · [VCTK 0.92](https://doi.org/10.7488/ds/2645)
 
-| Profile | Checkpoint SHA-256 | Index IVF-Flat gốc SHA-256 |
-| --- | --- | --- |
+| Profile              | Checkpoint SHA-256                                                 | Index IVF-Flat gốc SHA-256                                         |
+| -------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | Wind Assassin / p231 | `12f819e129c6e48779439e491b85593b8819d094f751c3515ea13be6bd8b5a59` | `14c3a6fb421ed0c77654bb9ed5778307ff0204d7b047b6bbe37922af42f601ab` |
 | Jade Guardian / p238 | `a32d7a2311a6ce484a497197d3f749ed3ec08d7e748ba5e88a6c8dc191f3cffc` | `8be675ea57ea3059c8e0edf82034024259f375baadde7fb1c52f8451672f7592` |
 
@@ -39,33 +39,33 @@ Khi bật cả RMVPE và Protect 0,33, pipeline w-okada tái sử dụng lịch 
 
 ## Kết quả hiệu năng
 
-| Profile | Provider | Input / pitch | Index | p50 inference (ms) | p95 IPC (ms) | RTF | Block tốt |
-| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Jade | CPU | Giọng nữ / +0 | 0.5 | 333.4 | 434.8 | 4.54 | 57/58 |
-| Jade | CUDA | Giọng nữ / +0 | 0.3 | 81.9 | 90.2 | 1.78 | 45/46 |
-| Jade | CUDA | Giọng nữ / +0 | 0.5 | 94.2 | 150.9 | 1.51 | 162/163 |
-| Jade | CUDA | Giọng nữ / +0 | 0.65 | 83.4 | 93.9 | 1.80 | 45/46 |
-| Jade | CUDA | Giọng nữ / +0 | 0.8 | 81.9 | 95.2 | 1.77 | 45/46 |
-| Jade | CUDA | Giọng trầm / +12 | 0.5 | 83.2 | 99.5 | 1.79 | 45/46 |
-| Jade | CUDA | Giọng trầm / +6 | 0.5 | 81.7 | 90.0 | 1.77 | 45/46 |
-| Jade | CUDA | Giọng trầm / +9 | 0.5 | 44.9 | 53.4 | 1.29 | 45/46 |
-| Wind | CPU | Giọng nữ / +0 | 0.5 | 335.0 | 469.6 | 4.41 | 57/58 |
-| Wind | CUDA | Giọng nữ / +0 | 0.3 | 86.3 | 117.4 | 1.86 | 45/46 |
-| Wind | CUDA | Giọng nữ / +0 | 0.5 | 81.8 | 93.9 | 1.22 | 162/163 |
-| Wind | CUDA | Giọng nữ / +0 | 0.65 | 84.0 | 100.7 | 1.64 | 45/46 |
-| Wind | CUDA | Giọng nữ / +0 | 0.8 | 97.3 | 173.5 | 2.15 | 45/46 |
-| Wind | CUDA | Giọng trầm / +12 | 0.5 | 82.0 | 96.6 | 1.77 | 45/46 |
-| Wind | CUDA | Giọng trầm / +6 | 0.5 | 83.5 | 92.8 | 1.80 | 45/46 |
-| Wind | CUDA | Giọng trầm / +9 | 0.5 | 82.8 | 88.5 | 1.77 | 45/46 |
+| Profile | Provider | Input / pitch    | Index | p50 inference (ms) | p95 IPC (ms) |  RTF | Block tốt |
+| ------- | -------- | ---------------- | ----: | -----------------: | -----------: | ---: | --------: |
+| Jade    | CPU      | Giọng nữ / +0    |   0.5 |              333.4 |        434.8 | 4.54 |     57/58 |
+| Jade    | CUDA     | Giọng nữ / +0    |   0.3 |               81.9 |         90.2 | 1.78 |     45/46 |
+| Jade    | CUDA     | Giọng nữ / +0    |   0.5 |               94.2 |        150.9 | 1.51 |   162/163 |
+| Jade    | CUDA     | Giọng nữ / +0    |  0.65 |               83.4 |         93.9 | 1.80 |     45/46 |
+| Jade    | CUDA     | Giọng nữ / +0    |   0.8 |               81.9 |         95.2 | 1.77 |     45/46 |
+| Jade    | CUDA     | Giọng trầm / +12 |   0.5 |               83.2 |         99.5 | 1.79 |     45/46 |
+| Jade    | CUDA     | Giọng trầm / +6  |   0.5 |               81.7 |         90.0 | 1.77 |     45/46 |
+| Jade    | CUDA     | Giọng trầm / +9  |   0.5 |               44.9 |         53.4 | 1.29 |     45/46 |
+| Wind    | CPU      | Giọng nữ / +0    |   0.5 |              335.0 |        469.6 | 4.41 |     57/58 |
+| Wind    | CUDA     | Giọng nữ / +0    |   0.3 |               86.3 |        117.4 | 1.86 |     45/46 |
+| Wind    | CUDA     | Giọng nữ / +0    |   0.5 |               81.8 |         93.9 | 1.22 |   162/163 |
+| Wind    | CUDA     | Giọng nữ / +0    |  0.65 |               84.0 |        100.7 | 1.64 |     45/46 |
+| Wind    | CUDA     | Giọng nữ / +0    |   0.8 |               97.3 |        173.5 | 2.15 |     45/46 |
+| Wind    | CUDA     | Giọng trầm / +12 |   0.5 |               82.0 |         96.6 | 1.77 |     45/46 |
+| Wind    | CUDA     | Giọng trầm / +6  |   0.5 |               83.5 |         92.8 | 1.80 |     45/46 |
+| Wind    | CUDA     | Giọng trầm / +9  |   0.5 |               82.8 |         88.5 | 1.77 |     45/46 |
 
 ### Tài nguyên ở bốn lượt chính
 
 | Profile | Provider | CPU (mỗi lõi = 100%) | RSS đỉnh (MiB) | VRAM Torch đỉnh (MiB) | GPU toàn máy đỉnh (%) | VRAM toàn máy đỉnh (MiB) | Load RPC (s) |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Jade | CPU | 294.6% | 2907 | 0 | 3 | 1185 | 12.27 |
-| Jade | CUDA | 162.9% | 2665 | 364 | 21 | 2503 | 12.72 |
-| Wind | CPU | 304.1% | 2949 | 0 | 2 | 1056 | 9.97 |
-| Wind | CUDA | 262.6% | 2974 | 364 | 25 | 2384 | 9.96 |
+| ------- | -------- | -------------------: | -------------: | --------------------: | --------------------: | -----------------------: | -----------: |
+| Jade    | CPU      |               294.6% |           2907 |                     0 |                     3 |                     1185 |        12.27 |
+| Jade    | CUDA     |               162.9% |           2665 |                   364 |                    21 |                     2503 |        12.72 |
+| Wind    | CPU      |               304.1% |           2949 |                     0 |                     2 |                     1056 |         9.97 |
+| Wind    | CUDA     |               262.6% |           2974 |                   364 |                    25 |                     2384 |         9.96 |
 
 Các lượt CUDA chính dài gần 13,91 giây. Hai lượt CPU dùng cùng đoạn đầu gần 4,95 giây. Các biến thể CUDA dùng cùng đoạn đầu gần 3,93 giây của từng WAV, nên tỷ trọng chi phí lượt đầu lớn hơn.
 
@@ -91,10 +91,10 @@ Kiểm tra thiết bị Windows bằng `virtual_cable_accepts_sample_rate_mismat
 
 Pack Manager đã nhập đúng hai pack vào thư viện thử riêng `verified-library`. Receipt có model SHA, runtime digest, profile, provenance, RMVPE và FAISS. Backend của Voice Preview tạo WAV từ đoạn đầu tối đa 5 giây. Backend Load Neural Voice mở model CUDA và chuyển PCM từ WAV giống nhau qua bộ đệm thời gian thực. Hai engine kết thúc bằng lỗi `Real-time budget: AI cannot keep up with audio input` và mute theo chính sách đã cấu hình.
 
-| Profile | Preview RTF | Block preview quá ngân sách | Mẫu PCM nghe được ở realtime ring | Block realtime hoàn tất | Kết quả live |
-| --- | ---: | ---: | ---: | ---: | --- |
-| Wind | 0,981 | 6 | 82.300 | 21 | Faulted, vượt ngân sách |
-| Jade | 0,612 | 0 | 57.077 | 18 | Faulted, vượt ngân sách |
+| Profile | Preview RTF | Block preview quá ngân sách | Mẫu PCM nghe được ở realtime ring | Block realtime hoàn tất | Kết quả live            |
+| ------- | ----------: | --------------------------: | --------------------------------: | ----------------------: | ----------------------- |
+| Wind    |       0,981 |                           6 |                            82.300 |                      21 | Faulted, vượt ngân sách |
+| Jade    |       0,612 |                           0 |                            57.077 |                      18 | Faulted, vượt ngân sách |
 
 Thời hạn của block đầu trong worker được tăng để khởi tạo resampy/Numba và các kernel trong warm-up. Hạn cho các block thông thường không đổi. Lần đóng gói đầu trước sửa hỏng ở khởi động nguội. Lần sau cả hai pack được đăng ký và xuất preview thành công. Đo ở realtime ring là dữ liệu trong backend, tách khỏi phép thử thiết bị. Hồ sơ ứng dụng đang dùng không bị thay đổi trong quá trình kiểm thử.
 

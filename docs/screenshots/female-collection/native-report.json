@@ -512,22 +512,14 @@
     "hardware": {
       "channels": 1,
       "cpuThreads": 16,
-      "cudaDevices": [
-        "NVIDIA GeForce RTX 3080"
-      ],
-      "gpuMemoryBytes": [
-        10736893952
-      ],
+      "cudaDevices": ["NVIDIA GeForce RTX 3080"],
+      "gpuMemoryBytes": [10736893952],
       "id": 1,
       "ok": true,
       "onnxRuntimeVersion": "1.21.0",
       "pcmFormat": "s16le",
       "protocol": 1,
-      "providers": [
-        "TensorrtExecutionProvider",
-        "CUDAExecutionProvider",
-        "CPUExecutionProvider"
-      ],
+      "providers": ["TensorrtExecutionProvider", "CUDAExecutionProvider", "CPUExecutionProvider"],
       "pythonVersion": "3.10.11",
       "sampleRate": 48000,
       "torchCudaAvailable": true,
@@ -647,12 +639,6 @@
       "statusbar": true
     }
   ],
-  "workspaces": [
-    "Voice Lab",
-    "Soundboard",
-    "AI Voice Studio",
-    "Recordings",
-    "Settings"
-  ],
+  "workspaces": ["Voice Lab", "Soundboard", "AI Voice Studio", "Recordings", "Settings"],
   "scope": "Real production bridge; licensed Japanese owner speech; no TikTok audio, no microphone recording, muted monitor/routing test. Preview WAVs not played by this automated test. Not a listening evaluation, Vietnamese test, actual male-input test, Discord/OBS/Zoom call or hardware latency measurement."
 }
