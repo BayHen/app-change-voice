@@ -15,13 +15,21 @@ const empty: RecordingStatus = {
   incomplete: false,
   error: null,
 };
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const message = (error: unknown) =>
+  error && typeof error === "object" && "message" in error
+    ? String(error.message)
+    : String(error);
 export function useRecording() {
   const mounted = useRef(true);
+  const pending = useRef(false);
+  const revision = useRef(0);
   const [status, setStatus] = useState(empty);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = useCallback(async (operation: () => Promise<RecordingStatus>) => {
+    if (pending.current) return;
+    pending.current = true;
+    revision.current += 1;
     setBusy(true);
     setError(null);
     try {
@@ -30,19 +38,27 @@ export function useRecording() {
     } catch (reason) {
       if (mounted.current) setError(message(reason));
     } finally {
+      pending.current = false;
       if (mounted.current) setBusy(false);
     }
   }, []);
   useEffect(() => {
     mounted.current = true;
-    const refresh = () =>
+    let subscribed = true;
+    const refresh = () => {
+      if (pending.current) return;
+      const current = revision.current;
       void api
         .getRecordingStatus()
-        .then((value) => mounted.current && setStatus(value))
+        .then((value) => {
+          if (subscribed && current === revision.current && !pending.current) setStatus(value);
+        })
         .catch(() => undefined);
+    };
     refresh();
     const timer = window.setInterval(refresh, 250);
     return () => {
+      subscribed = false;
       mounted.current = false;
       window.clearInterval(timer);
     };

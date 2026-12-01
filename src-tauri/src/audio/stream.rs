@@ -307,6 +307,9 @@ impl AudioStreamManager {
         &self,
         source: RecordingSource,
     ) -> Result<RecordingStatus, AudioDeviceError> {
+        if self.state != MonitoringState::Running {
+            return Err(AudioDeviceError::backend("Turn on Monitor before playing a recording"));
+        }
         let r = self
             .recording
             .as_ref()
@@ -1125,7 +1128,7 @@ fn build_output(
     metrics: SharedAudioMetrics,
     controls: SharedGainControls,
     noise_controls: SharedNoiseSettings,
-    playback_consumer: Consumer<f32>,
+    playback_consumer: Consumer<super::recording::PlaybackSample>,
     recording_shared: std::sync::Arc<crate::audio::recording::Shared>,
     sound_consumer: Consumer<f32>,
     ai_shared: std::sync::Arc<crate::ai::transport::SharedTransport>,
@@ -1169,7 +1172,7 @@ fn build_output_typed<T: RealtimeSample>(
     metrics: SharedAudioMetrics,
     controls: SharedGainControls,
     noise_controls: SharedNoiseSettings,
-    mut playback_consumer: Consumer<f32>,
+    mut playback_consumer: Consumer<super::recording::PlaybackSample>,
     recording_shared: std::sync::Arc<crate::audio::recording::Shared>,
     sound_consumer: Consumer<f32>,
     ai_shared: std::sync::Arc<crate::ai::transport::SharedTransport>,

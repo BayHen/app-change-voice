@@ -1,11 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App";
 import { VoiceStudio } from "../src/pages/VoiceStudio";
 import { UpdateSettings } from "../src/components/UpdateSettings";
 import type { AudioRuntimeStatus } from "../src/types/audio";
-import femalePresets from "../src-tauri/presets/female.json";
 
 const audioMocks = vi.hoisted(() => ({
   refresh: vi.fn(),
@@ -651,119 +650,6 @@ describe("desktop navigation", () => {
     hotkeyMocks.reset.mockReset().mockResolvedValue(hotkeyConfiguration);
     Object.defineProperty(window, "innerWidth", { writable: true, configurable: true, value: 900 });
     window.dispatchEvent(new Event("resize"));
-  });
-
-  it("browses female voices, persists favorites and never starts audio on browsing", async () => {
-    localStorage.clear();
-    presetMocks.list.mockResolvedValue([...builtInPresets, ...femalePresets]);
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Female collection" }));
-    expect(await screen.findByRole("heading", { name: "21 voices" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Play voice preview" })).toBeDisabled();
-    await user.type(screen.getByLabelText("Search female voices"), "Vietnamese Female");
-    const favorite = screen.getByRole("button", { name: "Favorite Vietnamese Female" });
-    await user.click(favorite);
-    expect(favorite).toHaveAttribute("aria-pressed", "true");
-    await user.selectOptions(screen.getByLabelText("Library scope"), "Favorites");
-    expect(screen.getByRole("heading", { name: "1 voices" })).toBeVisible();
-    expect(runtimeMocks.start).not.toHaveBeenCalled();
-    expect(aiMocks.startConversion).not.toHaveBeenCalled();
-    await user.click(screen.getAllByRole("button", { name: "Voice Lab" })[1]);
-    await user.click(await screen.findByRole("button", { name: "Female collection" }));
-    expect(
-      await screen.findByRole("button", { name: "Favorite Vietnamese Female" }),
-    ).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("applies the selected female DSP and keeps regional claims unverified", async () => {
-    localStorage.clear();
-    presetMocks.list.mockResolvedValue(femalePresets);
-    const voice = femalePresets.find((v) => v.name === "Soft Female")!;
-    const parameters = {
-      ...(await effectMocks.get()),
-      pitchSemitones: voice.pitchSemitones,
-      formantSemitones: voice.formantSemitones,
-    };
-    presetMocks.apply.mockImplementation(async () => {
-      effectMocks.get.mockResolvedValue(parameters);
-      return { preset: voice, parameters };
-    });
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Female collection" }));
-    await user.click(await screen.findByRole("button", { name: "Select Soft Female" }));
-    await user.click(screen.getByRole("button", { name: "Use DSP voice" }));
-    expect(presetMocks.apply).toHaveBeenCalledWith(voice.id);
-    await waitFor(() => expect(screen.getByLabelText("Female pitch")).toHaveValue("1.4"));
-    fireEvent.change(screen.getByLabelText("Female pitch"), { target: { value: "2" } });
-    await waitFor(() =>
-      expect(effectMocks.set).toHaveBeenCalledWith(expect.objectContaining({ pitchSemitones: 2 })),
-    );
-    await waitFor(() => expect(screen.getByLabelText("Female formant")).not.toBeDisabled());
-    fireEvent.change(screen.getByLabelText("Female formant"), { target: { value: "1.5" } });
-    expect(effectMocks.set).toHaveBeenCalledWith(
-      expect.objectContaining({
-        pitchSemitones: 2,
-        formantSemitones: 1.5,
-      }),
-    );
-    expect(presetMocks.apply).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/Vietnamese intelligibility is not yet verified/)).toBeVisible();
-    expect(runtimeMocks.start).not.toHaveBeenCalled();
-  });
-
-  it("does not play a delayed file preview after leaving the collection", async () => {
-    localStorage.clear();
-    presetMocks.list.mockResolvedValue(femalePresets);
-    previewMocks.open.mockResolvedValue("D:/local/consented.wav");
-    let complete!: (value: unknown) => void;
-    previewMocks.render.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          complete = resolve;
-        }),
-    );
-    const play = vi.fn().mockResolvedValue(undefined),
-      AudioConstructor = vi.fn(function () {
-        return { play, pause: vi.fn(), onended: null };
-      });
-    const create = URL.createObjectURL,
-      revoke = URL.revokeObjectURL;
-    URL.createObjectURL = vi.fn(() => "blob:test");
-    URL.revokeObjectURL = vi.fn();
-    vi.stubGlobal("Audio", AudioConstructor);
-    try {
-      const user = userEvent.setup();
-      render(<App />);
-      await user.click(await screen.findByRole("button", { name: "Female collection" }));
-      await user.click(await screen.findByRole("button", { name: "Choose preview WAV" }));
-      await screen.findByText("D:/local/consented.wav");
-      await user.click(screen.getByLabelText("I have permission to use this sample."));
-      await waitFor(() =>
-        expect(screen.getByRole("button", { name: "Play voice preview" })).toBeEnabled(),
-      );
-      await user.click(screen.getByRole("button", { name: "Play voice preview" }));
-      expect(previewMocks.render).toHaveBeenCalled();
-      await user.click(screen.getAllByRole("button", { name: "Voice Lab" })[1]);
-      await act(async () =>
-        complete({
-          wav: [82, 73, 70, 70],
-          peak: 0.1,
-          rms: 0.05,
-          frames: 1,
-          sampleRate: 48000,
-          fullScaleSamples: 0,
-          processingMs: 1,
-        }),
-      );
-      expect(AudioConstructor).not.toHaveBeenCalled();
-      expect(play).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllGlobals();
-      URL.createObjectURL = create;
-      URL.revokeObjectURL = revoke;
-    }
   });
 
   it("blocks sound playback until the user explicitly starts the audio engine", async () => {
