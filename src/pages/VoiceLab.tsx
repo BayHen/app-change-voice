@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import { AppHeader } from "../components/AppHeader";
 import { AgentVoiceCollection } from "../components/AgentVoiceCollection";
-import { FemaleVoiceCollection } from "../components/FemaleVoiceCollection";
 import { Button, Card, Badge, Slider, StudioDialog } from "../components/ui";
 import { InputLevelMeter } from "../components/InputLevelMeter";
 import { Waveform } from "../components/Waveform";
@@ -106,24 +105,11 @@ const templates = [
 ];
 
 export function VoiceLab() {
-  const [collection, setCollection] = useState<"female" | "agents" | null>(null);
-  if (collection === "agents") return <AgentVoiceCollection onBack={() => setCollection(null)} />;
-  return collection === "female" ? (
-    <FemaleVoiceCollection onBack={() => setCollection(null)} />
-  ) : (
-    <VoiceLabWorkspace
-      onCollection={() => setCollection("female")}
-      onAgents={() => setCollection("agents")}
-    />
-  );
+  const [showAgents, setShowAgents] = useState(false);
+  if (showAgents) return <AgentVoiceCollection onBack={() => setShowAgents(false)} />;
+  return <VoiceLabWorkspace onAgents={() => setShowAgents(true)} />;
 }
-function VoiceLabWorkspace({
-  onCollection,
-  onAgents,
-}: {
-  onCollection: () => void;
-  onAgents: () => void;
-}) {
+function VoiceLabWorkspace({ onAgents }: { onAgents: () => void }) {
   const { runtime, devices, routing, ai } = useAudioSession();
   const effects = useEffectParameters(),
     noise = useNoiseSettings(),
@@ -257,7 +243,6 @@ function VoiceLabWorkspace({
               </div>
               <div className="vm-actions">
                 <Badge>Realtime DSP</Badge>
-                <Button onClick={onCollection}>Female collection</Button>
                 <Button onClick={onAgents}>Agent Voices</Button>
               </div>
             </div>
