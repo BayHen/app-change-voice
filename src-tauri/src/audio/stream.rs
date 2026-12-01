@@ -308,7 +308,9 @@ impl AudioStreamManager {
         source: RecordingSource,
     ) -> Result<RecordingStatus, AudioDeviceError> {
         if self.state != MonitoringState::Running {
-            return Err(AudioDeviceError::backend("Turn on Monitor before playing a recording"));
+            return Err(AudioDeviceError::backend(
+                "Turn on Monitor before playing a recording",
+            ));
         }
         let r = self
             .recording
@@ -1263,7 +1265,8 @@ mod tests {
         for preview in [false, true] {
             let mut runtime = AudioStreamManager::default();
             let mut input = runtime.ai.attach(48_000);
-            let mut output = crate::ai::transport::OutputPrivacyGate::new(runtime.ai.shared.clone());
+            let mut output =
+                crate::ai::transport::OutputPrivacyGate::new(runtime.ai.shared.clone());
             let (mut tx, mut rx) = RingBuffer::new(32);
             runtime.ai.begin_request("neural");
             assert_eq!(input.process(0.2), Some(0.0));

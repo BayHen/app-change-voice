@@ -35,7 +35,11 @@ pub fn warm_up(
     let silence = vec![0; config.chunk_frames];
     let flush_chunks = if fixed_lookahead {
         // Drain the pending lookahead, then replace all voiced history with silence.
-        config.extra_context_frames.max(14400).div_ceil(config.chunk_frames) + 1
+        config
+            .extra_context_frames
+            .max(14400)
+            .div_ceil(config.chunk_frames)
+            + 1
     } else {
         (config.extra_context_frames + config.chunk_frames * 2).div_ceil(config.chunk_frames) + 4
     };

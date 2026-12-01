@@ -92,10 +92,10 @@ impl WOkadaBackend {
         if metadata.feature_index_sha256.is_some() && loaded["indexAvailable"] != true {
             return Err("Runtime did not load the required RVC feature index".into());
         }
-        if let Some(expected) = metadata.feature_encoder_sha256.as_deref() {
-            if loaded["featureEncoderSha256"].as_str() != Some(expected) {
-                return Err("Runtime did not load the model's verified feature encoder".into());
-            }
+        if let Some(expected) = metadata.feature_encoder_sha256.as_deref()
+            && loaded["featureEncoderSha256"].as_str() != Some(expected)
+        {
+            return Err("Runtime did not load the model's verified feature encoder".into());
         }
         loaded["hardware"] = hello;
         Ok((
@@ -103,7 +103,8 @@ impl WOkadaBackend {
                 process,
                 frames: config.chunk_frames,
                 first_chunk: true,
-                fixed_lookahead: loaded["lookaheadFrames"].as_u64() == Some(config.chunk_frames as u64),
+                fixed_lookahead: loaded["lookaheadFrames"].as_u64()
+                    == Some(config.chunk_frames as u64),
                 last_metrics: None,
             },
             loaded,
@@ -123,11 +124,7 @@ impl VoiceConversionBackend for WOkadaBackend {
         }
         // A lookahead/priming response may return before running any kernels.
         // Keep the cold-start allowance until a full conversion is returned.
-        let timeout = if self.first_chunk {
-            45
-        } else {
-            5
-        };
+        let timeout = if self.first_chunk { 45 } else { 5 };
         let value = self.process.call(
             json!({"op":"infer", "samples":input}),
             Duration::from_secs(timeout),

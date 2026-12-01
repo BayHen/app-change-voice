@@ -147,20 +147,14 @@ impl OriginalPack {
                 && self
                     .training_revision
                     .as_deref()
-                    .is_some_and(|s| valid_hex(s, 40)) =>
-            {
-                ()
-            }
+                    .is_some_and(|s| valid_hex(s, 40)) => {}
             Some(source)
                 if self.license == "Apache-2.0"
                     && self.dataset_sha256.is_none()
                     && self.training_revision.is_none()
                     && valid_hex(&source.revision, 40)
                     && valid_hex(&source.upstream_index_sha256, 64)
-                    && https_url(&source.dataset_url) =>
-            {
-                ()
-            }
+                    && https_url(&source.dataset_url) => {}
             _ => return Err(
                 "Supply either local training provenance or pinned pretrained source provenance"
                     .into(),

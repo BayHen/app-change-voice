@@ -377,7 +377,7 @@ async fn get_agent_voices(app: AppHandle) -> Result<Vec<ai::agents::AgentVoice>,
         let audio=app.state::<AudioRuntimeState>();let root=audio.lock().map_err(|_|"Audio lock")?.ai.runtime_root();
         let digest=ai::runtime::installed_manifest(&root).ok().and_then(|_|std::fs::read(root.join("current.json")).ok()).and_then(|b|serde_json::from_slice::<String>(&b).ok());
         let mut voices=agents.list(&models);
-        for voice in &mut voices {if let Some(binding)=&voice.binding {if digest.as_deref().is_some_and(|d|manager.receipt(&binding.sha256,d).is_some())&&voice.state!="error"{voice.state="ready".into();voice.message="Actual neural inference validated for this runtime; perceptual listening still required.".into();}}}
+        for voice in &mut voices {if let Some(binding)=&voice.binding&& digest.as_deref().is_some_and(|d|manager.receipt(&binding.sha256,d).is_some())&&voice.state!="error"{voice.state="ready".into();voice.message="Actual neural inference validated for this runtime; perceptual listening still required.".into();}}
         Ok(voices)
     })
     .await
@@ -1818,15 +1818,11 @@ fn get_recording_status(
     with_audio_runtime(state, |runtime| Ok(runtime.recording_status()))
 }
 #[tauri::command]
-async fn start_recording(
-    app: AppHandle,
-) -> Result<RecordingStatus, AudioDeviceError> {
+async fn start_recording(app: AppHandle) -> Result<RecordingStatus, AudioDeviceError> {
     recording_command(app, |runtime| runtime.start_recording()).await
 }
 #[tauri::command]
-async fn stop_recording(
-    app: AppHandle,
-) -> Result<RecordingStatus, AudioDeviceError> {
+async fn stop_recording(app: AppHandle) -> Result<RecordingStatus, AudioDeviceError> {
     recording_command(app, |runtime| runtime.stop_recording()).await
 }
 #[tauri::command]
@@ -1856,17 +1852,15 @@ async fn export_recording(
     recording_command(app, move |runtime| runtime.export_recording(source, path)).await
 }
 #[tauri::command]
-async fn delete_recording(
-    app: AppHandle,
-) -> Result<RecordingStatus, AudioDeviceError> {
+async fn delete_recording(app: AppHandle) -> Result<RecordingStatus, AudioDeviceError> {
     recording_command(app, |runtime| runtime.delete_recording()).await
 }
 
 async fn recording_command(
     app: AppHandle,
     operation: impl FnOnce(&mut AudioStreamManager) -> Result<RecordingStatus, AudioDeviceError>
-        + Send
-        + 'static,
+    + Send
+    + 'static,
 ) -> Result<RecordingStatus, AudioDeviceError> {
     tauri::async_runtime::spawn_blocking(move || {
         with_audio_runtime(app.state::<AudioRuntimeState>(), operation)
@@ -2373,6 +2367,14 @@ pub fn run() {
                 .build(),
         )
         .setup(|app| {
+            let icon = tauri::image::Image::new_owned(
+                include_bytes!("../icons/window-icon.rgba").to_vec(),
+                128,
+                128,
+            );
+            for window in app.webview_windows().values() {
+                window.set_icon(icon.clone())?;
+            }
             let preferences_path = app.path().app_config_dir()?.join("audio-devices.json");
             let volume_path = app.path().app_config_dir()?.join("volume-settings.json");
             let volume_settings = gain::load(&volume_path).unwrap_or_default();
@@ -2629,16 +2631,15 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
-            if matches!(event, tauri::RunEvent::Exit) {
-                if let Some(state) = app.try_state::<AudioRuntimeState>() {
-                    if let Ok(mut audio) = state.lock() {
-                        audio
-                            .ai
-                            .install_cancel
-                            .store(true, std::sync::atomic::Ordering::Release);
-                        audio.ai.stop();
-                    }
-                }
+            if matches!(event, tauri::RunEvent::Exit)
+                && let Some(state) = app.try_state::<AudioRuntimeState>()
+                && let Ok(mut audio) = state.lock()
+            {
+                audio
+                    .ai
+                    .install_cancel
+                    .store(true, std::sync::atomic::Ordering::Release);
+                audio.ai.stop();
             }
         });
 }

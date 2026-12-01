@@ -72,9 +72,13 @@ pub fn validate_metadata(metadata: &AIModelMetadata) -> Result<(), String> {
     {
         return Err("Invalid RVC feature index checksum".into());
     }
-    if metadata.feature_encoder_sha256.as_deref().is_some_and(|hash| {
-        metadata.backend != "w-okada-rvc" || !super::original::valid_hex(hash, 64)
-    }) {
+    if metadata
+        .feature_encoder_sha256
+        .as_deref()
+        .is_some_and(|hash| {
+            metadata.backend != "w-okada-rvc" || !super::original::valid_hex(hash, 64)
+        })
+    {
         return Err("Invalid RVC feature encoder checksum".into());
     }
     let file = Path::new(&metadata.model_file);

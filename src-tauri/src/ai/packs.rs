@@ -431,12 +431,11 @@ impl PackManager {
             "Validating the converted ONNX contract before any registration",
         );
         let info = super::onnx::inspect(&onnx)?;
-        if let Some(raw) = info.metadata.get("metadata") {
-            if let Ok(metadata) = serde_json::from_str::<Value>(raw) {
-                if let Some(hash) = metadata["sourceCheckpointSha256"].as_str() {
-                    reject_unlicensed_source(hash)?;
-                }
-            }
+        if let Some(raw) = info.metadata.get("metadata")
+            && let Ok(metadata) = serde_json::from_str::<Value>(raw)
+            && let Some(hash) = metadata["sourceCheckpointSha256"].as_str()
+        {
+            reject_unlicensed_source(hash)?;
         }
         if info.compatibility != "candidate" {
             return Err(format!("Incompatible model: {}", info.issues.join(" ")));
@@ -534,8 +533,10 @@ impl PackManager {
             &config,
             &work,
             self.cancel.clone(),
-            source_sha,
-            detected,
+            ValidationSource {
+                sha256: source_sha,
+                detected,
+            },
         )?;
         self.check()?;
         let mut library = models.lock().map_err(|_| "Model lock")?;
@@ -588,9 +589,10 @@ impl PackManager {
                 sha256: info.sha256.clone(),
                 identity_name: name,
                 rights_confirmed: true,
-                quality_mode: if !uses_rvc_contentvec && original
-                    .as_ref()
-                    .is_some_and(|pack| pack.pretrained_source.is_some())
+                quality_mode: if !uses_rvc_contentvec
+                    && original
+                        .as_ref()
+                        .is_some_and(|pack| pack.pretrained_source.is_some())
                 {
                     "balanced".into()
                 } else {
@@ -628,6 +630,11 @@ impl PackManager {
         Ok(model_id)
     }
 }
+struct ValidationSource {
+    sha256: String,
+    detected: Value,
+}
+
 fn validate_inference(
     runtime: &runtime::VerifiedRuntime,
     path: &Path,
@@ -635,9 +642,12 @@ fn validate_inference(
     config: &EngineConfig,
     work: &Path,
     cancel: Arc<AtomicBool>,
-    source_sha256: String,
-    detected: Value,
+    source: ValidationSource,
 ) -> Result<Receipt, String> {
+    let ValidationSource {
+        sha256: source_sha256,
+        detected,
+    } = source;
     use super::provider::{VoiceConversionBackend, WOkadaBackend};
     let staged = crate::presets::preview::PreviewModel::new(work, path, metadata)?;
     let (mut backend, loaded) = WOkadaBackend::load(
@@ -900,16 +910,23 @@ mod local_tests {
         use crate::effects::parameters::EffectParameters;
         let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../.ai-runtime-build");
         let phase7 = std::env::var("VOICEMORPH_TEST_CONTEXTUAL_RVC").as_deref() == Ok("1");
-        let work = assets.join(if phase7 { "phase7-4" } else { "phase6-vctk-test" });
+        let work = assets.join(if phase7 {
+            "phase7-4"
+        } else {
+            "phase6-vctk-test"
+        });
         let installed = std::env::var_os("VOICEMORPH_TEST_INSTALLED_LIBRARY").map(PathBuf::from);
-        let runtime_root = installed.as_ref().map_or_else(|| work.join("runtime"), |p| p.join("ai-runtime"));
+        let runtime_root = installed
+            .as_ref()
+            .map_or_else(|| work.join("runtime"), |p| p.join("ai-runtime"));
         let runtime = runtime::discover(&runtime_root).unwrap();
         let library = work.join("verified-library");
         let source_library = installed.as_ref().unwrap_or(&library);
         fs::create_dir_all(&library).unwrap();
         let manager = PackManager::new(source_library.join("voice-packs")).unwrap();
         let models = Mutex::new(AIModelManager::new(source_library.join("ai-models")).unwrap());
-        let agents = Mutex::new(AgentLibrary::load(source_library.join("agent-voices.json")).unwrap());
+        let agents =
+            Mutex::new(AgentLibrary::load(source_library.join("agent-voices.json")).unwrap());
         let source = work.join("original_input.wav");
         let wave: Vec<_> = hound::WavReader::open(&source)
             .unwrap()
@@ -952,8 +969,12 @@ mod local_tests {
             assert_eq!(receipt.config.f0_method, "rmvpe_onnx");
             let mut test_config = receipt.config.clone();
             if phase7 {
-                assert_eq!(metadata.feature_encoder_sha256.as_deref(), Some(runtime::RVC_CONTENTVEC_SHA256));
-                test_config = super::super::agents::quality_config(&test_config, "highQuality").unwrap();
+                assert_eq!(
+                    metadata.feature_encoder_sha256.as_deref(),
+                    Some(runtime::RVC_CONTENTVEC_SHA256)
+                );
+                test_config =
+                    super::super::agents::quality_config(&test_config, "highQuality").unwrap();
             }
             let preview = if installed.is_none() {
                 let preview = super::super::comparison::compare(
@@ -992,7 +1013,11 @@ mod local_tests {
             }
             assert_eq!(engine.status().state, "ready", "{:?}", engine.status());
             let mut audible = 0;
-            let blocks = if phase7 { wave.len().div_ceil(480) + 58 } else { 600 };
+            let blocks = if phase7 {
+                wave.len().div_ceil(480) + 58
+            } else {
+                600
+            };
             let mut live = Vec::with_capacity(blocks * 480);
             let clock = Instant::now();
             for n in 0..blocks {
@@ -1014,7 +1039,10 @@ mod local_tests {
                 && engine_status.completed_chunks > 0
                 && engine_status.state != "faulted";
             engine.select_classic();
-            assert!(port.process(0.2).is_none(), "Classic DSP must resume on the attached audio stream");
+            assert!(
+                port.process(0.2).is_none(),
+                "Classic DSP must resume on the attached audio stream"
+            );
             if phase7 {
                 let spec = hound::WavSpec {
                     channels: 1,
@@ -1022,9 +1050,9 @@ mod local_tests {
                     bits_per_sample: 16,
                     sample_format: hound::SampleFormat::Int,
                 };
-                let mut writer = hound::WavWriter::create(
-                    work.join(format!("{speaker}_live_engine.wav")), spec,
-                ).unwrap();
+                let mut writer =
+                    hound::WavWriter::create(work.join(format!("{speaker}_live_engine.wav")), spec)
+                        .unwrap();
                 for sample in live {
                     writer.write_sample(sample).unwrap();
                 }
@@ -1049,7 +1077,10 @@ mod local_tests {
             .unwrap();
         }
         if installed.is_some() {
-            assert!(outcomes.iter().all(|result| result["realtimePass"] == true), "{outcomes:?}");
+            assert!(
+                outcomes.iter().all(|result| result["realtimePass"] == true),
+                "{outcomes:?}"
+            );
         }
     }
     #[test]
@@ -1083,8 +1114,10 @@ mod local_tests {
                 &config,
                 &work,
                 Arc::new(AtomicBool::new(false)),
-                metadata.sha256.clone(),
-                json!({}),
+                ValidationSource {
+                    sha256: metadata.sha256.clone(),
+                    detected: json!({}),
+                },
             )
             .unwrap();
             assert_eq!(result.detected["indexAvailable"], true);

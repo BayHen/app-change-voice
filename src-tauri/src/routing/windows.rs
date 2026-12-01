@@ -109,12 +109,14 @@ impl WindowsVirtualOutputSink {
             &device,
             config,
             format,
-            source_rate,
-            consumer,
-            shared.clone(),
-            noise_controls,
-            quality,
-            tap,
+            RoutingStreamState {
+                source_rate,
+                consumer,
+                shared: shared.clone(),
+                noise_controls,
+                quality,
+                tap,
+            },
         )?;
         Ok(Self {
             stream,
@@ -166,29 +168,24 @@ impl RouteSample for u16 {
     }
 }
 
-fn build_stream(
-    device: &Device,
-    config: StreamConfig,
-    format: SampleFormat,
+struct RoutingStreamState {
     source_rate: u32,
     consumer: Consumer<f32>,
     shared: Arc<SharedRoutingMetrics>,
     noise_controls: SharedNoiseSettings,
     quality: crate::audio::quality::QualityProfile,
     tap: Option<crate::audio::capture::Tap>,
+}
+
+fn build_stream(
+    device: &Device,
+    config: StreamConfig,
+    format: SampleFormat,
+    state: RoutingStreamState,
 ) -> Result<Stream, RoutingError> {
     macro_rules! build {
         ($ty:ty) => {
-            build_typed::<$ty>(
-                device,
-                config,
-                source_rate,
-                consumer,
-                shared,
-                noise_controls,
-                quality,
-                tap,
-            )
+            build_typed::<$ty>(device, config, state)
         };
     }
     match format {
@@ -206,13 +203,16 @@ fn build_stream(
 fn build_typed<T: RouteSample>(
     device: &Device,
     config: StreamConfig,
-    source_rate: u32,
-    consumer: Consumer<f32>,
-    shared: Arc<SharedRoutingMetrics>,
-    noise_controls: SharedNoiseSettings,
-    quality: crate::audio::quality::QualityProfile,
-    mut tap: Option<crate::audio::capture::Tap>,
+    state: RoutingStreamState,
 ) -> Result<Stream, RoutingError> {
+    let RoutingStreamState {
+        source_rate,
+        consumer,
+        shared,
+        noise_controls,
+        quality,
+        mut tap,
+    } = state;
     let channels = usize::from(config.channels);
     let output_rate = config.sample_rate;
     let errors = shared.clone();
@@ -419,7 +419,7 @@ mod manual_hardware_tests {
             .expect("Exact CABLE Output capture endpoint missing");
         let supported = device.default_input_config().unwrap();
         assert_eq!(supported.sample_rate(), 48_000);
-        let config: StreamConfig = supported.clone().into();
+        let config: StreamConfig = supported.into();
         let folder =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../.ai-runtime-build/phase6-vctk-test");
         for name in ["wind_assassin", "jade_guardian"] {

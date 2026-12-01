@@ -251,7 +251,9 @@ fn verify_bundle_with_workers(
             .collect();
         let mut result = Ok(());
         for handle in handles {
-            let verified = handle.join().unwrap_or_else(|_| Err("Runtime verification worker failed".into()));
+            let verified = handle
+                .join()
+                .unwrap_or_else(|_| Err("Runtime verification worker failed".into()));
             result = result.and(verified);
         }
         result
@@ -273,7 +275,10 @@ fn measure_local_activation_verification() {
     for workers in [1, 4] {
         let started = std::time::Instant::now();
         verify_bundle_with_workers(&release, &digest, workers).unwrap();
-        println!("{workers} verification workers: {:.2}s", started.elapsed().as_secs_f64());
+        println!(
+            "{workers} verification workers: {:.2}s",
+            started.elapsed().as_secs_f64()
+        );
     }
 }
 fn active_digest(root: &Path) -> Result<String, String> {

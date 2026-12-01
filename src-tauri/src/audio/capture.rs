@@ -299,20 +299,18 @@ impl CaptureWriter {
                 if control.mask.load(Ordering::Acquire)==0 {if idle.is_none(){idle=Some(Instant::now());}}else{idle=None;}
                 let done=stop_copy.load(Ordering::Acquire)||(idle.is_some_and(|time|time.elapsed()>Duration::from_millis(30)) && consumers.iter().all(|c|c.slots()==0));
                 if update.elapsed()>Duration::from_millis(100)||done {
-                    if let Ok(mut status)=control.state.lock(){if status.running {status.files=files.iter().filter_map(|slot|slot.as_ref().map(|file|file.report.clone())).collect();status.dropped_samples=control.dropped.load(Ordering::Relaxed);}}
+                    if let Ok(mut status)=control.state.lock()&& status.running {status.files=files.iter().filter_map(|slot|slot.as_ref().map(|file|file.report.clone())).collect();status.dropped_samples=control.dropped.load(Ordering::Relaxed);}
                     update=Instant::now();
                 }
-                if done {
-                    if let Ok(mut status)=control.state.lock(){
-                      if status.running && generation!=0 && generation==control.generation.load(Ordering::Acquire) && (stop_copy.load(Ordering::Acquire)||control.mask.load(Ordering::Acquire)==0) {
+                if done
+                    && let Ok(mut status)=control.state.lock()
+                      && status.running && generation!=0 && generation==control.generation.load(Ordering::Acquire) && (stop_copy.load(Ordering::Acquire)||control.mask.load(Ordering::Acquire)==0) {
                         control.mask.store(0,Ordering::Release);
                         control.recording.store(false,Ordering::Release);
-                        for slot in &mut files {if let Some(file)=slot.take(){if let Err(error)=file.writer.finalize(){status.incomplete=true;status.message=Some(error.to_string());}}}
+                        for slot in &mut files {if let Some(file)=slot.take()&& let Err(error)=file.writer.finalize(){status.incomplete=true;status.message=Some(error.to_string());}}
                         status.running=false;if !status.incomplete {status.message=Some("Local capture finalized; stages without a live source produce no file. Full-scale sample counts describe float headroom, not necessarily clipping.".into());}
-                        if let Some(folder)=&folder {if let Ok(json)=serde_json::to_vec_pretty(&*status){if let Err(error)=std::fs::write(folder.join("manifest.json"),json){status.incomplete=true;status.message=Some(error.to_string());}}}
+                        if let Some(folder)=&folder&& let Ok(json)=serde_json::to_vec_pretty(&*status)&& let Err(error)=std::fs::write(folder.join("manifest.json"),json){status.incomplete=true;status.message=Some(error.to_string());}
                       }
-                    }
-                }
                 if stop_copy.load(Ordering::Acquire){break;}
                 std::thread::sleep(Duration::from_millis(2));
             }

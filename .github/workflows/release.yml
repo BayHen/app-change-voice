@@ -31,10 +31,19 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
         with:
+          components: rustfmt, clippy
           targets: x86_64-pc-windows-msvc
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: ./src-tauri -> target
+      - name: Configure libclang for native DSP dependencies
+        shell: pwsh
+        run: |
+          $clangDirectory = Join-Path $env:ProgramFiles "LLVM\bin"
+          if (!(Test-Path (Join-Path $clangDirectory "libclang.dll"))) {
+            throw "libclang.dll is missing from the Windows runner: $clangDirectory"
+          }
+          "LIBCLANG_PATH=$clangDirectory" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - run: npm ci
       - name: Validate tag and synchronized versions
         run: npm run version:check
@@ -43,7 +52,11 @@ jobs:
         run: |
           if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) { throw "TAURI_SIGNING_PRIVATE_KEY is required" }
           if ([string]::IsNullOrWhiteSpace($env:VOICEMORPH_UPDATER_PUBLIC_KEY)) { throw "VOICEMORPH_UPDATER_PUBLIC_KEY is required" }
+      - run: npm run format
+      - run: npm run lint
       - run: npm run test
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       - uses: tauri-apps/tauri-action@v1
         env:

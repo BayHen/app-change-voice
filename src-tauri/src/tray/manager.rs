@@ -68,7 +68,11 @@ pub fn install(app: &tauri::App) -> tauri::Result<()> {
         routing,
     }));
     TrayIconBuilder::with_id("voicemorph-tray")
-        .icon(app.default_window_icon().expect("application icon").clone())
+        .icon(tauri::image::Image::new_owned(
+            include_bytes!("../../icons/window-icon.rgba").to_vec(),
+            128,
+            128,
+        ))
         .tooltip("VoiceMorph Studio")
         .menu(&menu)
         .show_menu_on_left_click(false)

@@ -377,7 +377,11 @@ impl AIEngine {
                         .err()
                         .is_some_and(|message| message.starts_with("Real-time budget:"));
                     if let Err(message) = result {
-                        eprintln!("AI engine ({}, attempt {}): {message}", metadata.id, attempt + 1);
+                        eprintln!(
+                            "AI engine ({}, attempt {}): {message}",
+                            metadata.id,
+                            attempt + 1
+                        );
                         shared.faulted.store(true, Ordering::Release);
                         if let Ok(mut state) = snapshot.lock() {
                             state.state = "faulted".into();
@@ -404,10 +408,10 @@ impl AIEngine {
                 }
             }
             shared.ready.store(false, Ordering::Release);
-            if let Ok(mut pending) = attachment.lock() {
-                if pending.is_none() {
-                    *pending = port.take();
-                }
+            if let Ok(mut pending) = attachment.lock()
+                && pending.is_none()
+            {
+                *pending = port.take();
             }
             let _ = fs::remove_dir_all(session);
         }));
@@ -547,10 +551,10 @@ fn run_worker(
         }
         if health.elapsed() > Duration::from_secs(2) {
             backend.health()?;
-            if let Ok(resources) = backend.resource_metrics() {
-                if let Ok(mut state) = snapshot.lock() {
-                    state.resources = resources;
-                }
+            if let Ok(resources) = backend.resource_metrics()
+                && let Ok(mut state) = snapshot.lock()
+            {
+                state.resources = resources;
             }
             health = Instant::now();
         }
@@ -600,12 +604,10 @@ fn run_worker(
             let over = started.elapsed().as_secs_f64()
                 > config.chunk_frames as f64 / f64::from(AI_SAMPLE_RATE);
             consecutive_over_budget = if over { consecutive_over_budget + 1 } else { 0 };
-            if over {
-                if let Ok(mut state) = snapshot.lock() {
-                    state.missed_deadlines += 1;
-                    if consecutive_over_budget >= 4 {
-                        state.message=Some("AI inference exceeds its real-time budget. Increase chunk size, use CUDA or select Classic DSP.".into());
-                    }
+            if over && let Ok(mut state) = snapshot.lock() {
+                state.missed_deadlines += 1;
+                if consecutive_over_budget >= 4 {
+                    state.message=Some("AI inference exceeds its real-time budget. Increase chunk size, use CUDA or select Classic DSP.".into());
                 }
             }
             if consecutive_over_budget >= 16
@@ -647,10 +649,10 @@ fn run_worker(
         }
         shared.completed_chunks.fetch_add(1, Ordering::Relaxed);
         sent += 1;
-        if sent == 1 {
-            if let Ok(mut state) = snapshot.lock() {
-                state.state = "converting".into();
-            }
+        if sent == 1
+            && let Ok(mut state) = snapshot.lock()
+        {
+            state.state = "converting".into();
         }
     }
     Ok(())

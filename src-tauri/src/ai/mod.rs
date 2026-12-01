@@ -20,6 +20,6 @@ pub mod converter_runtime;
 pub mod hybrid;
 pub mod import;
 pub mod onnx;
+pub mod original;
 pub mod packs;
 pub mod warmup;
-pub mod original;
