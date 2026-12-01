@@ -2,7 +2,16 @@
 
 Ứng dụng Windows giúp thay đổi giọng nói, phát âm thanh và ghi âm ngay trên máy tính. VoiceMorph Studio hỗ trợ gửi giọng đã xử lý sang Discord hoặc ứng dụng gọi thoại thông qua mic ảo.
 
-> **BẮT BUỘC CÀI VB-CABLE (VBCABLE)** để sử dụng chức năng mic ảo và gửi giọng đã xử lý sang ứng dụng khác. Bản release candidate 0.1.1 kèm gói VB-CABLE chính thức; chọn cài driver trong bộ cài hoặc dùng **Install / repair driver** trong Settings → Virtual microphone. Khởi động lại Windows sau khi cài. Xem [giới hạn bản phát hành](PRODUCTION_READINESS.md).
+> **BẮT BUỘC CÀI VB-CABLE (VBCABLE)** để sử dụng chức năng mic ảo và gửi giọng đã xử lý sang ứng dụng khác. Bản Public Beta 0.1.2 kèm gói VB-CABLE chính thức; chọn cài driver trong bộ cài hoặc dùng **Install / repair driver** trong Settings → Virtual microphone. Khởi động lại Windows sau khi cài. Xem [giới hạn bản phát hành](PRODUCTION_READINESS.md).
+
+## Tải ứng dụng — v0.1.2 Public Beta
+
+[![Download VoiceMorph for Windows](https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/BayHen/app-change-voice/releases/download/v0.1.2/VoiceMorph_v0.1.2_x64_Setup.exe)
+
+- [Tải bộ cài Windows x64 (.exe)](https://github.com/BayHen/app-change-voice/releases/download/v0.1.2/VoiceMorph_v0.1.2_x64_Setup.exe) — tích hợp VB-CABLE.
+- [Xem bản phát hành v0.1.2](https://github.com/BayHen/app-change-voice/releases/tag/v0.1.2) · [SHA-256](https://github.com/BayHen/app-change-voice/releases/download/v0.1.2/SHA256SUMS.txt) · [Tất cả bản phát hành](https://github.com/BayHen/app-change-voice/releases).
+
+Chạy bộ cài và làm theo hướng dẫn; chọn cài VB-CABLE nếu cần mic ảo và chưa có driver tương thích. Bản này là Public Beta, chưa có chữ ký Authenticode của ứng dụng. Classic DSP không cần runtime AI; chuyển đổi giọng AI đang thử nghiệm và cần tải runtime/model riêng. Xem [ghi chú phát hành](https://github.com/BayHen/app-change-voice/releases/download/v0.1.2/RELEASE_NOTES.md) và [giới hạn kiểm định](https://github.com/BayHen/app-change-voice/releases/download/v0.1.2/PRODUCTION_READINESS.md).
 
 ## Tính năng chính
 
