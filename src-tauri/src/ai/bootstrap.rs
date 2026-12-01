@@ -109,6 +109,31 @@ fn digest(path: &Path, cancel: &AtomicBool) -> Result<String, String> {
     Ok(format!("{:x}", hash.finalize()))
 }
 
+fn check_resume_range(range: &str, offset: u64, expected: u64) -> Result<(), String> {
+    let parsed = (|| {
+        let (span, size) = range.strip_prefix("bytes ")?.split_once('/')?;
+        let (start, end) = span.split_once('-')?;
+        Some((
+            start.parse::<u64>().ok()?,
+            end.parse::<u64>().ok()?,
+            size.parse::<u64>().ok()?,
+        ))
+    })();
+    match parsed {
+        Some((start, end, size))
+            if offset > 0
+                && start == offset
+                && end == size.saturating_sub(1)
+                && start <= end
+                && size <= MAX_DOWNLOAD
+                && (expected == 0 || size == expected) =>
+        {
+            Ok(())
+        }
+        _ => Err("Download resume range mismatch".into()),
+    }
+}
+
 /// Cache names derive from the pinned digest, never from an untrusted URL filename.
 pub fn download(
     item: &Component,
@@ -164,9 +189,7 @@ pub fn download(
             .get(reqwest::header::CONTENT_RANGE)
             .and_then(|v| v.to_str().ok())
             .ok_or("Missing partial response range")?;
-        if !range.starts_with(&format!("bytes {offset}-")) {
-            return Err("Download resume range mismatch".into());
-        }
+        check_resume_range(range, offset, item.bytes)?;
     } else if response.status().is_success() {
         offset = 0;
     } else {
@@ -202,12 +225,29 @@ pub fn download(
     }
     output.sync_all().map_err(|e| e.to_string())?;
     drop(output);
-    if (item.bytes > 0 && count != item.bytes) || digest(&partial, cancel)? != item.sha256 {
+    if item.bytes > 0 && count < item.bytes {
+        return Err("Runtime download ended early. Retry to resume.".into());
+    }
+    if digest(&partial, cancel)? != item.sha256 {
+        fs::remove_file(&partial).map_err(|e| e.to_string())?;
         return Err("Runtime artifact size/SHA-256 mismatch; activation refused".into());
     }
     runtime::replace_file(&partial, &final_path)?;
     progress(count);
     Ok(final_path)
+}
+
+#[test]
+fn resumed_download_requires_matching_start_end_and_total() {
+    assert!(check_resume_range("bytes 10-19/20", 10, 20).is_ok());
+    for invalid in [
+        "bytes 10-18/20",
+        "bytes 10-19/21",
+        "bytes 9-19/20",
+        "bytes 10-19/*",
+    ] {
+        assert!(check_resume_range(invalid, 10, 20).is_err(), "{invalid}");
+    }
 }
 
 fn ignored(relative: &str) -> bool {
@@ -452,7 +492,7 @@ pub(super) fn collect(
 }
 pub fn install(
     root: &Path,
-    cancel: &AtomicBool,
+    cancel: &std::sync::Arc<AtomicBool>,
     mut progress: impl FnMut(Progress),
 ) -> Result<VerifiedRuntime, String> {
     let recipe = recipe()?;
@@ -551,6 +591,25 @@ pub fn install(
         let bytes = serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?;
         fs::write(staging.join("runtime-manifest.json"), &bytes).map_err(|e| e.to_string())?;
         let expected = format!("{:x}", Sha256::digest(&bytes));
+        cancelled(cancel)?;
+        state.phase = "checkingCompatibility".into();
+        progress(state.clone());
+        let staged = runtime::verify_bundle(&staging, &expected)?;
+        {
+            let mut process = super::process::ManagedProcess::spawn(
+                &staged,
+                &root.join("logs/installation-probe.log"),
+                cancel.clone(),
+            )?;
+            let hello = process.call(serde_json::json!({"op":"hello"}), Duration::from_secs(90))?;
+            if hello["upstreamCommit"] != super::config::UPSTREAM_COMMIT
+                || hello["sampleRate"] != super::config::AI_SAMPLE_RATE
+                || hello["channels"] != 1
+                || hello["pcmFormat"] != "s16le"
+            {
+                return Err("Runtime compatibility check failed. Previous runtime kept.".into());
+            }
+        }
         state.phase = "installing".into();
         progress(state.clone());
         runtime::activate_staged(&staging, root, &expected, cancel)
@@ -651,7 +710,7 @@ mod tests {
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../.ai-runtime-build/bootstrap-installed");
         let cancel = AtomicBool::new(false);
         let mut last = String::new();
-        let runtime = install(&root, &cancel, |p| {
+        let runtime = install(&root, &std::sync::Arc::new(cancel), |p| {
             let next = format!("{} {}", p.phase, p.component);
             if next != last {
                 println!(

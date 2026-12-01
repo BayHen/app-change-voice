@@ -43,4 +43,7 @@ under ai-sidecar/notices and the installed runtime notices directory. This relea
 candidate does not claim that the optional multi-GB inference environment or
 voice weights have completed production redistribution review. Voice models
 remain subject to their owners' licenses and consent requirements. Do not describe
-this candidate as a standalone offline AI distribution.
+this candidate as a standalone offline AI distribution. The primary installer
+ships no AI voice weights. The evaluated compatibility recipe pins upstream
+components and installs them on explicit request. A supported replacement must
+carry its own reviewed dependency and asset notices.

@@ -1,6 +1,6 @@
 [package]
 name = "voicemorph-studio"
-version = "0.1.1"
+version = "0.1.2"
 description = "Desktop voice transformation studio"
 authors = ["VoiceMorph Studio Contributors"]
 edition = "2024"

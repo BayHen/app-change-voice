@@ -24,7 +24,12 @@
     StrCpy $R2 ""
   vm_cable_install:
     DetailPrint "Verifying bundled VB-CABLE; logs: ProgramData\VoiceMorph\installer-logs"
+    ClearErrors
     ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\installer\install-vbcable.ps1" -Root "$INSTDIR\vbcable" $R2' $R0
+    ${If} ${Errors}
+      StrCpy $R0 1
+      DetailPrint "Could not start the VB-CABLE verification script."
+    ${EndIf}
     ${If} $R0 == 3010
       SetRebootFlag true
     ${ElseIf} $R0 != 0

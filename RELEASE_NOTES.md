@@ -1,4 +1,20 @@
-# VoiceMorph 0.1.1 — internal release candidate
+# VoiceMorph 0.1.2 — validation draft
+
+Changes since `dc1cd6f`:
+
+- Validate resumed HTTP responses against the requested offset and pinned total size.
+  Keep partial transfers for retry and discard a completed payload that fails its hash.
+- Probe the staged managed runtime's protocol before activation. Add a runtime
+  removal action that keeps voice models and the download cache.
+- Log the WASAPI default input and output before and after interactive VB-CABLE
+  setup. Offer to open Windows Sound Settings when defaults change, with the
+  previous device names for manual restoration.
+- Keep AI runtimes and voice models separate from the primary installer so Classic
+  DSP is available offline. The compatibility runtime remains optional.
+
+The production acceptance criteria are still open. See PRODUCTION_READINESS.md.
+
+## Previous draft, 0.1.1
 
 Changes from release branch commit f97aaca:
 

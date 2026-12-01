@@ -117,6 +117,30 @@ impl AudioDeviceProvider for WindowsAudioDeviceProvider {
     }
 }
 
+pub fn write_audio_defaults(path: &std::path::Path) -> Result<(), String> {
+    let host = cpal::default_host();
+    let describe = |device: Option<Device>| {
+        device.and_then(|device| {
+            Some(serde_json::json!({
+                "id": device.id().ok()?.to_string(),
+                "name": device.description().ok()?.name(),
+            }))
+        })
+    };
+    let defaults = serde_json::json!({
+        "input": describe(host.default_input_device()),
+        "output": describe(host.default_output_device()),
+    });
+    let data = serde_json::to_vec(&defaults).map_err(|e| e.to_string())?;
+    use std::io::Write;
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .and_then(|mut file| file.write_all(&data))
+        .map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod manual_hardware_tests {
     use super::*;

@@ -1004,6 +1004,54 @@ fn cancel_ai_runtime_install(state: State<'_, AudioRuntimeState>) -> Result<(), 
 }
 
 #[tauri::command]
+async fn uninstall_ai_runtime(app: AppHandle) -> Result<ai::engine::EngineStatus, String> {
+    use std::sync::atomic::Ordering;
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AudioRuntimeState>();
+        let (root, busy) = {
+            let audio = state
+                .lock()
+                .map_err(|_| "Audio runtime lock was poisoned")?;
+            if app.state::<VoicePackState>().busy.load(Ordering::Acquire)
+                || matches!(
+                    audio.ai.status().state.as_str(),
+                    "starting" | "ready" | "converting"
+                )
+            {
+                return Err(
+                    "Stop AI and finish voice pack operations before removing the runtime".into(),
+                );
+            }
+            audio
+                .ai
+                .installing
+                .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+                .map_err(|_| "Another runtime operation is in progress")?;
+            (audio.ai.runtime_root(), audio.ai.installing.clone())
+        };
+        let result = ai::runtime::uninstall(&root);
+        let audio = state.lock().map_err(|_| "Audio runtime lock was poisoned");
+        busy.store(false, Ordering::Release);
+        let mut audio = audio?;
+        if result.is_ok() || ai::runtime::installed_manifest(&root).is_err() {
+            audio.ai.select_classic();
+            audio.ai.update(|s| {
+                s.runtime_installed = false;
+                s.runtime_version = None;
+                s.hardware = None;
+                s.download = None;
+                s.state = "notInstalled".into();
+                s.install = Default::default();
+            });
+        }
+        result?;
+        Ok(audio.ai.status())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn rollback_ai_runtime(app: AppHandle) -> Result<ai::engine::EngineStatus, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AudioRuntimeState>();
@@ -2727,6 +2775,7 @@ pub fn run() {
             select_classic_voice,
             install_ai_runtime,
             cancel_ai_runtime_install,
+            uninstall_ai_runtime,
             rollback_ai_runtime
         ])
         .build(tauri::generate_context!())

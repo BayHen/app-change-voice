@@ -479,9 +479,25 @@ export function AIVoiceStudio() {
                 Install local package
               </Button>
               {status?.runtimeInstalled && (
-                <Button disabled={active || ai.busy} onClick={() => void ai.rollback()}>
-                  Rollback runtime
-                </Button>
+                <>
+                  <Button disabled={active || ai.busy} onClick={() => void ai.rollback()}>
+                    Rollback runtime
+                  </Button>
+                  <Button
+                    disabled={active || ai.busy}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          "Remove installed AI runtimes? Voice models and cached downloads will be kept.",
+                        )
+                      ) {
+                        void ai.uninstall();
+                      }
+                    }}
+                  >
+                    Remove AI runtime
+                  </Button>
+                </>
               )}
             </div>
             {status?.install.installing && (

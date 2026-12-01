@@ -58,6 +58,7 @@ export function useAIEngine() {
     install: (source: string, digest: string, trusted: boolean) =>
       run(() => api.installAIRuntime(source, digest, trusted)),
     rollback: () => run(api.rollbackAIRuntime),
+    uninstall: () => run(api.uninstallAIRuntime),
     cancelInstall: () =>
       api.cancelAIRuntimeInstall().catch((reason) => {
         if (mounted.current) setError(String(reason));

@@ -2,6 +2,70 @@
 
 Status: BLOCKED. Candidate implementation for review; do not publish stable.
 
+## 0.1.2 validation draft
+
+Baseline `dc1cd6f` passed both GitHub Windows workflows
+([CI](https://github.com/BayHen/app-change-voice/actions/runs/46623356892) and
+[release candidate](https://github.com/BayHen/app-change-voice/actions/runs/46623357075)).
+The current installer scope includes Classic DSP, VB-CABLE and the AI managers.
+Large AI packages and voice models are installed separately.
+
+The embedded compatibility recipe currently contains 70 entries totaling
+4,374,026,046 bytes (4.07 GiB). Its 13 GiB figure is required **free space** for
+cache, staging and recovery. An older local installed manifest totals
+6,696,318,711 bytes (6.24 GiB) and excludes the later ContentVec asset.
+The downloaded CUDA PyTorch wheel is 2.53 GB, the HuBERT checkpoint 1.14 GB,
+the CUDA ONNX Runtime wheel 213 MB and the RVC ContentVec checkpoint 190 MB.
+The existing generator already runs via ONNX Runtime. The pipeline still uses
+PyTorch/fairseq for feature extraction. A complete ONNX path would need model
+and index compatibility and matched listening tests. CPU-only PyTorch and
+ONNX Runtime could remove CUDA dependencies from a CPU package, but replacing
+the pinned set requires a supported interpreter and separately qualified wheels.
+The two encoder weights serve different model profiles. Treating them as
+duplicates would change compatibility. The torchcrepe and torchfcpe wheels
+also carry weights and are candidates for an import and feature audit.
+
+Actual local WAV-to-WAV inference on RTX 3080, 10 GiB VRAM, 4096-sample chunks,
+174 completed chunks per run, with the same existing owner-provided input and
+ONNX model. No hardware audio endpoints were opened.
+
+| Provider | Median inference | Median IPC round trip | RTF incl. warmup | Peak sidecar RSS |
+| -------- | ---------------: | --------------------: | ---------------: | ---------------: |
+| CUDA     |         61.29 ms |              63.76 ms |            1.033 |         2.32 GiB |
+| CPU      |        164.62 ms |             167.00 ms |            2.089 |         2.16 GiB |
+
+With CUDA hidden and fallback permitted, the sidecar selected CPU and completed
+69 chunks. Median inference was 181.53 ms, median round trip 184.30 ms,
+RTF 2.606, and peak RSS 2.10 GiB.
+
+The benchmark includes instrumentation and does not establish microphone to
+virtual output latency or voice quality. RTF above 1 indicates slower than real
+time in these runs. There is no supported replacement runtime benchmark yet.
+See the [ONNX Runtime CUDA requirements](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html)
+and [Windows Python distributions](https://www.python.org/downloads/windows/).
+
+Managed installs now validate resumed byte ranges and check the staged sidecar
+protocol before activation. Removal retains models and downloads. The embedded
+recipe pins upstream downloads, and local imports use a publisher-provided
+digest and trust acknowledgement. A signed, independently updatable runtime/model
+catalog, separate supported CPU/GPU packages, pre-install GPU selection and a
+dedicated pause control remain open. Compatibility Python 3.10 is still present.
+
+Automated checks for this revision passed 35 frontend tests and 131 Rust tests.
+The default Rust run skipped 21 acceptance tests. An explicit managed runtime
+assembly run stopped at the 13 GiB free-space check on this host, before staging.
+The inference benchmarks used a previously installed runtime.
+
+Interactive Pack46 remains the supported path. The installer records the current
+user's WASAPI default input/output before and after vendor setup and offers Windows
+Sound Settings for manual restoration if they changed. This records defaults
+visible to the setup account and does not cover every Windows audio role or changes
+that appear only after reboot. Fresh-install, upgrade, removal, and Discord/OBS/
+Valorant acceptance on clean Windows 10 and 11 remain outstanding. No application
+Authenticode credential has been supplied.
+
+## 0.1.1 baseline evidence
+
 ## Audit
 
 Baseline: release branch f97aaca, clean checkout; origin/release matched it.

@@ -410,6 +410,27 @@ pub fn rollback(root: &Path) -> Result<(), String> {
     replace_file(&temp, &root.join("current.json"))
 }
 
+/// Remove installed runtime releases while retaining model files and downloads.
+pub fn uninstall(root: &Path) -> Result<(), String> {
+    reject_link(root)?;
+    if root.join("releases").exists() {
+        let releases = package_path(root, "releases")?;
+        let canonical_root = root.canonicalize().map_err(|e| e.to_string())?;
+        if releases.parent() != Some(canonical_root.as_path()) {
+            return Err("Runtime releases directory is outside the managed root".into());
+        }
+        fs::remove_dir_all(releases).map_err(|e| e.to_string())?;
+    }
+    for name in ["current.json", "previous.json"] {
+        match fs::remove_file(root.join(name)) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error.to_string()),
+        }
+    }
+    Ok(())
+}
+
 /// Publish an already assembled, contained runtime without copying several GB twice.
 /// Files are fully verified before the atomic directory rename and pointer update.
 pub fn activate_staged(

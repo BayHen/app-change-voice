@@ -289,6 +289,7 @@ export const installAIRuntime = (
 ) => invoke<AIEngineStatus>("install_ai_runtime", { source, expectedSha256, publisherConfirmed });
 export const cancelAIRuntimeInstall = () => invoke<void>("cancel_ai_runtime_install");
 export const rollbackAIRuntime = () => invoke<AIEngineStatus>("rollback_ai_runtime");
+export const uninstallAIRuntime = () => invoke<AIEngineStatus>("uninstall_ai_runtime");
 
 export const getAgentVoices = () => invoke<import("../types/ai").AgentVoice[]>("get_agent_voices");
 export const assignAgentVoice = (agentId: string, binding: import("../types/ai").AgentBinding) =>
