@@ -4,7 +4,18 @@ const packageVersion = JSON.parse(readFileSync("package.json", "utf8")).version;
 const tauriVersion = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8")).version;
 const cargo = readFileSync("src-tauri/Cargo.toml", "utf8");
 const cargoVersion = cargo.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
-const versions = { packageVersion, tauriVersion, cargoVersion };
+const npmLock = JSON.parse(readFileSync("package-lock.json", "utf8"));
+const cargoLockVersion = readFileSync("src-tauri/Cargo.lock", "utf8").match(
+  /name = "voicemorph-studio"\r?\nversion = "([^"]+)"/,
+)?.[1];
+const versions = {
+  packageVersion,
+  tauriVersion,
+  cargoVersion,
+  npmLockVersion: npmLock.version,
+  npmRootVersion: npmLock.packages[""].version,
+  cargoLockVersion,
+};
 
 if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(packageVersion)) {
   throw new Error(`Version is not valid SemVer: ${packageVersion}`);

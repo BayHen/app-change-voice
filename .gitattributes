@@ -1,0 +1,3 @@
+# Vendor bytes (including INF line endings) must survive every checkout unchanged.
+src-tauri/resources/vbcable/VBCABLE_Driver_Pack46.zip binary
+src-tauri/resources/vbcable/package/** binary

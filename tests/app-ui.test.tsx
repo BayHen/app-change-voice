@@ -170,6 +170,12 @@ const connectedSnapshot = {
 };
 
 vi.mock("../src/services/tauri", () => ({
+  getCableStatus: vi.fn().mockResolvedValue({
+    state: "ready",
+    renderId: "wasapi:cable",
+    captureId: "wasapi:cable-capture",
+    message: "Select CABLE Output as the microphone in Discord or OBS.",
+  }),
   getAudioQuality: qualityMocks.get,
   setAudioQuality: qualityMocks.set,
   getStageCaptureStatus: qualityMocks.capture,

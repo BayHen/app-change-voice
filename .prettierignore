@@ -7,5 +7,7 @@ package-lock.json
 .agents/
 .references/
 .ai-runtime-build/
+src-tauri/resources/vbcable/
+release-artifacts/
 docs/screenshots/redesign/after/layout-report.json
 docs/screenshots/redesign/after/performance.json

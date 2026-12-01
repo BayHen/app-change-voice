@@ -2,7 +2,7 @@
 
 Ứng dụng Windows giúp thay đổi giọng nói, phát âm thanh và ghi âm ngay trên máy tính. VoiceMorph Studio hỗ trợ gửi giọng đã xử lý sang Discord hoặc ứng dụng gọi thoại thông qua mic ảo.
 
-> **BẮT BUỘC CÀI VB-CABLE (VBCABLE)** để sử dụng chức năng mic ảo và gửi giọng đã xử lý sang ứng dụng khác. Bạn cần cài riêng driver này theo hướng dẫn bên dưới.
+> **BẮT BUỘC CÀI VB-CABLE (VBCABLE)** để sử dụng chức năng mic ảo và gửi giọng đã xử lý sang ứng dụng khác. Bản release candidate 0.1.1 kèm gói VB-CABLE chính thức; chọn cài driver trong bộ cài hoặc dùng **Install / repair driver** trong Settings → Virtual microphone. Khởi động lại Windows sau khi cài. Xem [giới hạn bản phát hành](PRODUCTION_READINESS.md).
 
 ## Tính năng chính
 
@@ -27,6 +27,11 @@
 Người dùng bản EXE hoặc bộ cài có sẵn không cần cài Node.js, Rust hay công cụ biên dịch.
 
 ### Cài VB-CABLE — bắt buộc cho mic ảo
+
+Bộ cài NSIS release candidate kèm VB-CABLE Pack46 và yêu cầu quyền quản trị khi cài.
+VB-CABLE là donationware của [VB-Audio](https://www.vb-cable.com); mọi đóng góp đều được hoan nghênh.
+Xem [điều khoản và ghi công](THIRD_PARTY_NOTICES.md). Chế độ cài driver im lặng chưa được xác minh;
+runtime AI vẫn được quản lý riêng. Các bước tải thủ công bên dưới dành cho bản development.
 
 1. Tải driver Windows từ [trang VB-CABLE chính thức của VB-Audio](https://vb-audio.com/Cable/).
 2. Giải nén toàn bộ tệp.

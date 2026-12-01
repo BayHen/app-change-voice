@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getRoutingConfiguration,
   getRoutingStatus,
+  getCableStatus,
+  repairCableDriver,
+  type CableStatus,
   getVirtualOutputDevices,
   openWindowsSoundSettings,
   selectVirtualOutputDevice,
@@ -41,6 +44,7 @@ export function useVirtualRouting() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cable, setCable] = useState<CableStatus | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -49,10 +53,17 @@ export function useVirtualRouting() {
         getRoutingConfiguration(),
         getRoutingStatus(),
       ]);
+      const nextCable = await getCableStatus().catch((reason): CableStatus => ({
+        state: "deviceError",
+        renderId: null,
+        captureId: null,
+        message: message(reason),
+      }));
       if (mounted.current) {
         setDevices(nextDevices);
         setConfiguration(nextConfiguration);
         setStatus(nextStatus);
+        setCable(nextCable);
         setError(null);
       }
     } catch (reason) {
@@ -110,12 +121,24 @@ export function useVirtualRouting() {
 
   return {
     devices,
+    cable,
     configuration,
     status,
     loading,
     busy,
     error,
     refresh,
+    repairDriver: async () => {
+      setBusy(true);
+      setError(null);
+      try {
+        await repairCableDriver();
+      } catch (reason) {
+        if (mounted.current) setError(message(reason));
+      } finally {
+        if (mounted.current) setBusy(false);
+      }
+    },
     select,
     start: () => run(startVirtualRouting),
     stop: () => run(stopVirtualRouting),

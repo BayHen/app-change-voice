@@ -2,6 +2,19 @@
   "$schema": "https://schema.tauri.app/config/2",
   "bundle": {
     "createUpdaterArtifacts": true,
-    "targets": ["nsis"]
+    "targets": ["nsis"],
+    "resources": {
+      "resources/vbcable/": "vbcable/",
+      "../scripts/install-vbcable.ps1": "installer/install-vbcable.ps1",
+      "../scripts/verify-vbcable.ps1": "installer/verify-vbcable.ps1",
+      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "perMachine",
+        "installerHooks": "windows/hooks.nsh"
+      },
+      "webviewInstallMode": { "type": "offlineInstaller" }
+    }
   }
 }

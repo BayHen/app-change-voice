@@ -44,7 +44,7 @@ export function VirtualMicrophone() {
     <div className="mx-auto max-w-[1060px]">
       <AppHeader
         title="Virtual Microphone"
-        description="Route the processed voice to a user-installed Windows virtual audio cable."
+        description="Route processed voice to CABLE Input; use CABLE Output in other apps."
         action={
           <StatusIndicator
             label={
@@ -72,13 +72,44 @@ export function VirtualMicrophone() {
           <Warning size={19} className="mt-0.5 shrink-0 text-amber-300" aria-hidden="true" />
           <div>
             <p className="font-medium text-amber-100">
-              A virtual audio driver must be installed separately
+              VB-CABLE:{" "}
+              {routing.cable
+                ? {
+                    ready: "Ready",
+                    driverMissing: "Driver Missing",
+                    installationRequired: "Installation Required",
+                    restartRequired: "Restart Required",
+                    deviceError: "Device Error",
+                  }[routing.cable.state]
+                : "Checking driver"}
             </p>
             <p className="mt-1">
               Choose its playback endpoint here (for VB-CABLE: <strong>CABLE Input</strong>), then
               choose the paired capture endpoint (<strong>CABLE Output</strong>) as microphone in
-              Discord, Zoom, Teams or OBS. VoiceMorph never installs a kernel driver automatically.
+              Discord, Zoom, Teams or OBS. {routing.cable?.message}
             </p>
+            <p className="mt-2" role="status" aria-live="polite">
+              Repair: restart Windows and use Refresh virtual devices. If endpoints remain missing,
+              use Install / repair driver below. Existing shared drivers are retained. VB-CABLE is
+              VB-Audio donationware; all participations are welcome.{" "}
+              <a
+                href="https://vb-audio.com/Services/licensing.htm"
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                Support VB-Audio
+              </a>
+              .
+            </p>
+            <button
+              type="button"
+              onClick={() => void routing.repairDriver()}
+              disabled={routing.busy || routing.loading}
+              className="mt-3 min-h-11 rounded-lg border border-amber-300/30 px-4 disabled:opacity-50"
+            >
+              Install / repair driver (administrator)
+            </button>
           </div>
         </div>
       </section>

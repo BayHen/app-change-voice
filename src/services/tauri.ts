@@ -202,6 +202,14 @@ export const getRoutingConfiguration = () =>
 export const selectVirtualOutputDevice = (id: string) =>
   invoke<RoutingConfiguration>("select_virtual_output_device", { id });
 export const getRoutingStatus = () => invoke<RoutingStatus>("get_routing_status");
+export interface CableStatus {
+  state: "ready" | "driverMissing" | "installationRequired" | "restartRequired" | "deviceError";
+  renderId: string | null;
+  captureId: string | null;
+  message: string;
+}
+export const getCableStatus = () => invoke<CableStatus>("get_cable_status");
+export const repairCableDriver = () => invoke<void>("repair_cable_driver");
 export const startVirtualRouting = () => invoke<RoutingStatus>("start_virtual_routing");
 export const stopVirtualRouting = () => invoke<RoutingStatus>("stop_virtual_routing");
 export const openWindowsSoundSettings = () => invoke<void>("open_windows_sound_settings");

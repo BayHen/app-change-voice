@@ -1,5 +1,6 @@
 //! Cross-platform routing contracts. Platform-specific stream creation stays in `windows`.
 
+pub mod cable;
 pub mod errors;
 #[cfg(target_os = "windows")]
 pub mod windows;

@@ -1658,6 +1658,92 @@ fn get_routing_configuration(
 }
 
 #[tauri::command]
+fn repair_cable_driver(app: AppHandle) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::{OsStrExt, OsStringExt};
+        let root = app.path().resource_dir().map_err(|e| e.to_string())?;
+        let script = root.join("installer/install-vbcable.ps1");
+        let package = root.join("vbcable");
+        if !script.is_file() || !package.join("VBCABLE_Driver_Pack46.zip").is_file() {
+            return Err(
+                "Bundled driver is unavailable. Run the VoiceMorph release installer.".into(),
+            );
+        }
+        let wide = |s: &std::ffi::OsStr| s.encode_wide().chain(Some(0)).collect::<Vec<u16>>();
+        let verb = wide(std::ffi::OsStr::new("runas"));
+        let mut system_directory = vec![0u16; 32768];
+        // SAFETY: The writable buffer length is passed exactly and remains allocated.
+        let length = unsafe {
+            windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW(
+                system_directory.as_mut_ptr(),
+                system_directory.len() as u32,
+            )
+        } as usize;
+        if length == 0 || length >= system_directory.len() {
+            return Err("Cannot resolve the Windows system directory.".into());
+        }
+        let executable = std::ffi::OsString::from_wide(&system_directory[..length]);
+        let executable = wide(
+            std::path::Path::new(&executable)
+                .join("WindowsPowerShell/v1.0/powershell.exe")
+                .as_os_str(),
+        );
+        let args = format!(
+            "-NoProfile -ExecutionPolicy Bypass -File \"{}\" -Root \"{}\"",
+            script.display(),
+            package.display()
+        );
+        let args = wide(std::ffi::OsStr::new(&args));
+        // SAFETY: All strings are NUL-terminated and remain alive throughout the call.
+        let result = unsafe {
+            windows_sys::Win32::UI::Shell::ShellExecuteW(
+                std::ptr::null_mut(),
+                verb.as_ptr(),
+                executable.as_ptr(),
+                args.as_ptr(),
+                std::ptr::null(),
+                1,
+            )
+        } as isize;
+        if result <= 32 {
+            return Err(format!(
+                "Driver repair was cancelled or could not start (Windows code {result})."
+            ));
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        Err("VB-CABLE repair requires Windows.".into())
+    }
+}
+
+#[tauri::command]
+fn get_cable_status(
+    app: AppHandle,
+    state: State<'_, AudioDeviceState>,
+) -> Result<routing::cable::CableStatus, AudioDeviceError> {
+    with_audio_service(state, |service| {
+        let mut status = routing::cable::status(&service.refresh()?);
+        if routing::cable::restart_pending() {
+            status.state = "restartRequired";
+            status.message = "Restart Windows to finalize VB-CABLE installation, then rescan.";
+        } else if status.state == "driverMissing"
+            && app
+                .path()
+                .resource_dir()
+                .ok()
+                .is_some_and(|root| root.join("vbcable/VBCABLE_Driver_Pack46.zip").is_file())
+        {
+            status.state = "installationRequired";
+        }
+        Ok(status)
+    })
+}
+
+#[tauri::command]
 fn select_virtual_output_device(
     id: String,
     devices: State<'_, AudioDeviceState>,
@@ -2430,6 +2516,19 @@ pub fn run() {
                     let _ = routing::save_configuration(&routing_path, &routing_configuration);
                 }
             }
+            if routing_configuration.output_device_id.is_none() {
+                let snapshot = device_service.refresh()?;
+                if let Some(device) = snapshot
+                    .output_devices
+                    .iter()
+                    .find(|device| routing::cable::is_endpoint(&device.name, true))
+                {
+                    routing_configuration.output_device_id = Some(device.id.clone());
+                    routing_configuration.output_device_fingerprint =
+                        Some(device.fingerprint.clone());
+                    let _ = routing::save_configuration(&routing_path, &routing_configuration);
+                }
+            }
             app.manage(Mutex::new(device_service));
             let mut runtime =
                 AudioStreamManager::with_settings(volume_settings, noise_settings, recordings_dir);
@@ -2526,6 +2625,8 @@ pub fn run() {
             select_output_device,
             refresh_audio_devices,
             get_virtual_output_devices,
+            get_cable_status,
+            repair_cable_driver,
             get_routing_configuration,
             select_virtual_output_device,
             get_routing_status,
@@ -2652,7 +2753,7 @@ mod tests {
     fn status_exposes_product_metadata() {
         let status = get_app_status();
         assert_eq!(status.app_name, "VoiceMorph Studio");
-        assert_eq!(status.version, "0.1.0");
+        assert_eq!(status.version, env!("CARGO_PKG_VERSION"));
         assert!(!status.audio_engine_ready);
     }
 
